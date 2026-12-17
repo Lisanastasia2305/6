@@ -1,0 +1,61 @@
+server:
+  port: ${SERVER_PORT:8082}
+  shutdown: graceful
+
+spring:
+  application:
+    name: enrollment-service
+  lifecycle:
+    timeout-per-shutdown-phase: 15s
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5434/enrollment_db}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:guest}
+    password: ${SPRING_RABBITMQ_PASSWORD:guest}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 1
+
+services:
+  catalog:
+    url: ${CATALOG_SERVICE_URL:http://localhost:8081}
+  achievement:
+    url: ${ACHIEVEMENT_SERVICE_URL:http://localhost:8083}
+
+relay:
+  instance-id: ${RELAY_INSTANCE_ID:relay-1}
+  enabled: ${RELAY_ENABLED:true}
+  lease-seconds: 5
+
+saga:
+  payment-timeout-ms: ${SAGA_PAYMENT_TIMEOUT_MS:2000}
+  max-compensation-attempts: ${SAGA_MAX_COMPENSATION_ATTEMPTS:3}
+
+jwt:
+  secret: ${JWT_SECRET:edu-platform-lab5-super-secret-jwt-key-2026-hs256}
+  issuer: ${JWT_ISSUER:edu-platform-auth}
+  audience: ${JWT_AUDIENCE:edu-platform-api}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always

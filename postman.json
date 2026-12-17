@@ -1,0 +1,1477 @@
+{
+  "info": {
+    "name": "ЛР №5 — Вариант 1 (Достижения)",
+    "description": "Проверки заданий 1–17 и варианта 1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "gateway_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "catalog_url",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "enrollment_url",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "achievement_url",
+      "value": "http://localhost:8083"
+    },
+    {
+      "key": "payment_url",
+      "value": "http://localhost:8085"
+    },
+    {
+      "key": "student_token",
+      "value": ""
+    },
+    {
+      "key": "teacher_token",
+      "value": ""
+    },
+    {
+      "key": "admin_token",
+      "value": ""
+    },
+    {
+      "key": "bad_token",
+      "value": ""
+    },
+    {
+      "key": "last_saga_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "00. Утилиты",
+      "item": [
+        {
+          "name": "0.1 Сбросить catalog",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{catalog_url}}/api/debug/reset-db"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "0.2 Сбросить payment",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{payment_url}}/api/debug/reset-db"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "0.3 Сбросить enrollment",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{enrollment_url}}/api/debug/reset-db"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "0.4 Сбросить achievement",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{achievement_url}}/api/debug/reset-db"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "0.5 JWT STUDENT (101)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/auth/token",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"userId\":101,\"role\":\"STUDENT\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('student_token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "0.6 JWT TEACHER (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/auth/token",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"userId\":201,\"role\":\"TEACHER\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('teacher_token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "0.7 JWT ADMIN (1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/auth/token",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"userId\":1,\"role\":\"ADMIN\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('admin_token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "01–05. Saga SUCCESS / DECLINED / идемпотентность",
+      "item": [
+        {
+          "name": "5.1 Старт SUCCESS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "paid-ok-1"
+              }
+            ],
+            "url": "{{gateway_url}}/api/enrollments/paid",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"courseId\":1,\"userId\":101,\"paymentMode\":\"SUCCESS\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('202', () => pm.response.to.have.status(202));",
+                  "pm.collectionVariables.set('last_saga_id', pm.response.json().sagaId);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "5.2 Сага CONFIRMED (подождать 2с)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              }
+            ],
+            "url": "{{gateway_url}}/api/sagas/{{last_saga_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('CONFIRMED', () => pm.expect(j.state).to.eql('CONFIRMED'));",
+                  "pm.test('seatReserved', () => pm.expect(j.seatReserved).to.eql(true));",
+                  "pm.test('paymentDebited', () => pm.expect(j.paymentDebited).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "4.1 Replay RESERVE",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{enrollment_url}}/api/debug/sagas/{{last_saga_id}}/replay-command?type=RESERVE"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "4.2 Replay DEBIT",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{enrollment_url}}/api/debug/sagas/{{last_saga_id}}/replay-command?type=DEBIT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "4.4 Catalog dedup",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{catalog_url}}/api/debug/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('dup >= 1', () => pm.expect(j.duplicateCommandsIgnored).to.be.at.least(1));",
+                  "pm.test('1 reserve', () => pm.expect(j.reservationsReserved).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "4.5 Payment dedup",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{payment_url}}/api/debug/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('paid 1', () => pm.expect(j.paidCount).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "5.3 Старт DECLINED",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "paid-dec-1"
+              }
+            ],
+            "url": "{{gateway_url}}/api/enrollments/paid",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"courseId\":1,\"userId\":101,\"paymentMode\":\"DECLINED\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('202', () => pm.response.to.have.status(202));",
+                  "pm.collectionVariables.set('last_saga_id', pm.response.json().sagaId);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "5.4 Сага CANCELLED (2с)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              }
+            ],
+            "url": "{{gateway_url}}/api/sagas/{{last_saga_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('CANCELLED', () => pm.expect(j.state).to.eql('CANCELLED'));",
+                  "pm.test('seatReleased', () => pm.expect(j.seatReleased).to.eql(true));",
+                  "pm.test('paymentDebited=false', () => pm.expect(j.paymentDebited).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06. Timeout оплаты и поздний успех",
+      "item": [
+        {
+          "name": "6.1 refundEnabled=true",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{payment_url}}/api/debug/config?refundEnabled=true"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "6.2 DELAYED 4000 / timeout 1500",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "paid-timeout-1"
+              }
+            ],
+            "url": "{{gateway_url}}/api/enrollments/paid",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"courseId\":1,\"userId\":101,\"paymentMode\":\"DELAYED\",\"paymentDelayMs\":4000,\"paymentTimeoutMs\":1500}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('last_saga_id', pm.response.json().sagaId);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "6.3 COMPENSATING (2с)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              }
+            ],
+            "url": "{{gateway_url}}/api/sagas/{{last_saga_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('timedOut', () => pm.expect(j.timedOut).to.eql(true));",
+                  "pm.test('COMPENSATING|CANCELLED', () => pm.expect(['COMPENSATING','CANCELLED']).to.include(j.state));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "6.4 CANCELLED (6с)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              }
+            ],
+            "url": "{{gateway_url}}/api/sagas/{{last_saga_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('CANCELLED', () => pm.expect(j.state).to.eql('CANCELLED'));",
+                  "pm.test('refunded', () => pm.expect(j.paymentRefunded).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "07. MANUAL_REVIEW",
+      "item": [
+        {
+          "name": "7.1 refundEnabled=false",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{payment_url}}/api/debug/config?refundEnabled=false"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "7.2 DELAYED 3000 / timeout 1200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "paid-manual-1"
+              }
+            ],
+            "url": "{{gateway_url}}/api/enrollments/paid",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"courseId\":1,\"userId\":101,\"paymentMode\":\"DELAYED\",\"paymentDelayMs\":3000,\"paymentTimeoutMs\":1200}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('last_saga_id', pm.response.json().sagaId);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "7.3 MANUAL_REVIEW (8с)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              }
+            ],
+            "url": "{{gateway_url}}/api/sagas/{{last_saga_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('MANUAL_REVIEW', () => pm.expect(j.state).to.eql('MANUAL_REVIEW'));",
+                  "pm.test('attempts=3', () => pm.expect(j.compensationAttempts).to.eql(3));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "7.4 refundEnabled=true",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{payment_url}}/api/debug/config?refundEnabled=true"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "08–11. JWT / RBAC / X-Role",
+      "item": [
+        {
+          "name": "9.1 Без токена -> 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "API-Version",
+                "value": "1.0"
+              }
+            ],
+            "url": "{{gateway_url}}/api/enrollment-offers?courseId=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "9.2 Просроченный JWT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/auth/token",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"userId\":101,\"role\":\"STUDENT\",\"ttlSeconds\":-60}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('bad_token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "9.3 Просроченный -> 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bad_token}}"
+              },
+              {
+                "key": "API-Version",
+                "value": "1.0"
+              }
+            ],
+            "url": "{{gateway_url}}/api/enrollment-offers?courseId=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "9.4 Неверная подпись",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/auth/token",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"userId\":101,\"role\":\"STUDENT\",\"invalidSignature\":true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('bad_token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "9.5 Неверная подпись -> 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bad_token}}"
+              },
+              {
+                "key": "API-Version",
+                "value": "1.0"
+              }
+            ],
+            "url": "{{gateway_url}}/api/enrollment-offers?courseId=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "10.1 STUDENT записывает чужого -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/api/enrollments/paid",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"courseId\":1,\"userId\":102}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "10.2 TEACHER меняет свой курс -> 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/api/courses/1",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Spring Boot Microservices\",\"price\":12000.0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "10.3 TEACHER меняет чужой -> 403",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/api/courses/2",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Hack\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "10.4 ADMIN меняет любой -> 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/api/courses/2",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"HighLoad Systems & Linux\",\"price\":18500.0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "11.1 Прямо в catalog без JWT -> 401",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{catalog_url}}/api/courses/1",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Bypass\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "11.2 STUDENT + X-Role: ADMIN -> 403",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              },
+              {
+                "key": "X-Role",
+                "value": "ADMIN"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{catalog_url}}/api/courses/1",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Spoof\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "12. EnrollmentConfirmed + Достижение (Вариант 1)",
+      "item": [
+        {
+          "name": "12.1 Сброс achievement",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{achievement_url}}/api/debug/reset-db"
+          },
+          "response": []
+        },
+        {
+          "name": "12.2 crashBeforeAckOnce=true",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{achievement_url}}/api/debug/config?crashBeforeAckOnce=true&resetCounters=true"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "12.3 DECLINED -> достижение не выдаётся",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "ach-declined-1"
+              }
+            ],
+            "url": "{{gateway_url}}/api/enrollments/paid",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"courseId\":1,\"userId\":101,\"paymentMode\":\"DECLINED\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "12.4 После DECLINED issuedOnConfirmedCount == 0",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{achievement_url}}/api/debug/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('0 issued', () => pm.expect(j.issuedOnConfirmedCount).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "12.5 SUCCESS -> CONFIRMED -> EnrollmentConfirmed",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "ach-confirmed-1"
+              }
+            ],
+            "url": "{{gateway_url}}/api/enrollments/paid",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"courseId\":1,\"userId\":101,\"paymentMode\":\"SUCCESS\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('last_saga_id', pm.response.json().sagaId);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "12.6 deliveryCount>=2, issuedOnConfirmedCount==1, inboxCount==1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{achievement_url}}/api/debug/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('deliveryCount>=2', () => pm.expect(j.deliveryCount).to.be.at.least(2));",
+                  "pm.test('issued 1', () => pm.expect(j.issuedOnConfirmedCount).to.eql(1));",
+                  "pm.test('inbox 1', () => pm.expect(j.inboxCount).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "13–17. API 1.0/2.0, деградация",
+      "item": [
+        {
+          "name": "13.1 Без API-Version -> 400",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              }
+            ],
+            "url": "{{gateway_url}}/api/enrollment-offers?courseId=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "13.2 Версия 3.0 -> 400",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              },
+              {
+                "key": "API-Version",
+                "value": "3.0"
+              }
+            ],
+            "url": "{{gateway_url}}/api/enrollment-offers?courseId=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "13.3 API 1.0",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              },
+              {
+                "key": "API-Version",
+                "value": "1.0"
+              }
+            ],
+            "url": "{{gateway_url}}/api/enrollment-offers?courseId=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('200 <1s', () => { pm.response.to.have.status(200); pm.expect(pm.response.responseTime).to.be.below(1000); });",
+                  "pm.test('схема ЛР4', () => {",
+                  "  pm.expect(j).to.have.all.keys('courseId','title','price');",
+                  "  pm.expect(j.courseId).to.eql(1);",
+                  "  pm.expect(j.price).to.eql(12000); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "14.1 Catalog получил API-Version=1.0",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{catalog_url}}/api/simulation/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('1.0', () => pm.expect(pm.response.json().lastReceivedApiVersion).to.eql('1.0'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "15.1 API 2.0 + Достижение",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              },
+              {
+                "key": "API-Version",
+                "value": "2.0"
+              }
+            ],
+            "url": "{{gateway_url}}/api/enrollment-offers?courseId=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('200 <1s', () => { pm.response.to.have.status(200); pm.expect(pm.response.responseTime).to.be.below(1000); });",
+                  "pm.test('achievementAvailable=true', () => pm.expect(j.achievementAvailable).to.eql(true));",
+                  "pm.test('code', () => pm.expect(j.availableAchievement.achievementCode).to.eql('COURSE_COMPLETED_1'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "16.1 Сломать achievement (503)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{achievement_url}}/api/debug/config?forcedStatus=503"
+          },
+          "response": []
+        },
+        {
+          "name": "16.2 200 OK + achievementAvailable=false",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              },
+              {
+                "key": "API-Version",
+                "value": "2.0"
+              }
+            ],
+            "url": "{{gateway_url}}/api/enrollment-offers?courseId=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('achievementAvailable=false', () => pm.expect(j.achievementAvailable).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "16.3 Восстановить achievement",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{achievement_url}}/api/debug/config?forcedStatus=0"
+          },
+          "response": []
+        },
+        {
+          "name": "16.4 Сломать catalog (503)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{catalog_url}}/api/debug/config?forcedStatus=503"
+          },
+          "response": []
+        },
+        {
+          "name": "16.5 Catalog 503 -> HTTP 503",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              },
+              {
+                "key": "API-Version",
+                "value": "2.0"
+              }
+            ],
+            "url": "{{gateway_url}}/api/enrollment-offers?courseId=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('503', () => pm.response.to.have.status(503));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "16.6 Восстановить catalog",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{catalog_url}}/api/debug/config?forcedStatus=0"
+          },
+          "response": []
+        },
+        {
+          "name": "16.7 Сбросить CB",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{enrollment_url}}/api/resilience/reset"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

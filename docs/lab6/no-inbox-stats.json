@@ -1,0 +1,12 @@
+﻿{
+    "duplicateSkippedCount":  0,
+    "crashBeforeAckOnce":  true,
+    "deliveryCount":  0,
+    "forcedStatus":  0,
+    "forcedDelayMs":  0,
+    "inboxCount":  0,
+    "issuedOnConfirmedCount":  0,
+    "achievements":  [
+
+                     ]
+}

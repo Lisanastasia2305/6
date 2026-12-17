@@ -1,0 +1,157 @@
+services:
+  enrollment-postgres:
+    image: postgres:16-alpine
+    container_name: edu_enrollment_pg_lab5
+    environment:
+      POSTGRES_DB: enrollment_db
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports: ["5434:5432"]
+    volumes: [pgdata_enrollment_lab5:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d enrollment_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  achievement-postgres:
+    image: postgres:16-alpine
+    container_name: edu_achievement_pg_lab5
+    environment:
+      POSTGRES_DB: achievement_db
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports: ["5435:5432"]
+    volumes: [pgdata_achievement_lab5:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d achievement_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  catalog-postgres:
+    image: postgres:16-alpine
+    container_name: edu_catalog_pg_lab5
+    environment:
+      POSTGRES_DB: catalog_db
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports: ["5436:5432"]
+    volumes: [pgdata_catalog_lab5:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d catalog_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  payment-postgres:
+    image: postgres:16-alpine
+    container_name: edu_payment_pg_lab5
+    environment:
+      POSTGRES_DB: payment_db
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports: ["5437:5432"]
+    volumes: [pgdata_payment_lab5:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d payment_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: edu_rabbitmq_lab5
+    ports: ["5672:5672", "15672:15672"]
+    volumes: [rabbitmq_data_lab5:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  catalog:
+    build: {context: ./catalog, network: host}
+    container_name: catalog_service_lab5
+    ports: ["8081:8081"]
+    environment:
+      SERVER_PORT: 8081
+      SPRING_DATASOURCE_URL: jdbc:postgresql://catalog-postgres:5432/catalog_db
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-postgres}
+      SPRING_RABBITMQ_HOST: rabbitmq
+    depends_on:
+      catalog-postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+
+  payment-service:
+    build: {context: ./payment-service, network: host}
+    container_name: payment_service_lab5
+    ports: ["8085:8085"]
+    environment:
+      SERVER_PORT: 8085
+      SPRING_DATASOURCE_URL: jdbc:postgresql://payment-postgres:5432/payment_db
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-postgres}
+      SPRING_RABBITMQ_HOST: rabbitmq
+    depends_on:
+      payment-postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+
+  achievement-service:
+    build: {context: ./achievement-service, network: host}
+    container_name: achievement_service_lab5
+    ports: ["8083:8083"]
+    environment:
+      SERVER_PORT: 8083
+      SPRING_DATASOURCE_URL: jdbc:postgresql://achievement-postgres:5432/achievement_db
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-postgres}
+      SPRING_RABBITMQ_HOST: rabbitmq
+    depends_on:
+      achievement-postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+
+  enrollment:
+    build: {context: ./enrollment, network: host}
+    container_name: enrollment_service_lab5
+    ports: ["8082:8082"]
+    environment:
+      SERVER_PORT: 8082
+      CATALOG_SERVICE_URL: ${CATALOG_SERVICE_URL:-http://catalog:8081}
+      ACHIEVEMENT_SERVICE_URL: ${ACHIEVEMENT_SERVICE_URL:-http://achievement-service:8083}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://enrollment-postgres:5432/enrollment_db
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-postgres}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      RELAY_INSTANCE_ID: relay-1
+      RELAY_ENABLED: "true"
+    depends_on:
+      enrollment-postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      catalog: {condition: service_started}
+      payment-service: {condition: service_started}
+      achievement-service: {condition: service_started}
+
+  api-gateway:
+    build: {context: ./api-gateway, network: host}
+    container_name: api_gateway_lab5
+    ports: ["8080:8080"]
+    environment:
+      SERVER_PORT: 8080
+      CATALOG_SERVICE_URL: http://catalog:8081
+      ENROLLMENT_SERVICE_URL: http://enrollment:8082
+      ACHIEVEMENT_SERVICE_URL: http://achievement-service:8083
+      PAYMENT_SERVICE_URL: http://payment-service:8085
+    depends_on:
+      catalog: {condition: service_started}
+      enrollment: {condition: service_started}
+      achievement-service: {condition: service_started}
+      payment-service: {condition: service_started}
+
+volumes:
+  pgdata_enrollment_lab5:
+  pgdata_achievement_lab5:
+  pgdata_catalog_lab5:
+  pgdata_payment_lab5:
+  rabbitmq_data_lab5:

@@ -1,0 +1,5 @@
+﻿ id | enrollment_id |  achievement_code  |           source_event_id            
+----+---------------+--------------------+--------------------------------------
+ 12 |            18 | COURSE_COMPLETED_1 | 44c325c5-90fd-4b1a-b70c-9316387973a7
+(1 row)
+
