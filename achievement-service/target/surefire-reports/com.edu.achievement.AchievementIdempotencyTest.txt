@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.edu.achievement.AchievementIdempotencyTest
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.51 s -- in com.edu.achievement.AchievementIdempotencyTest
