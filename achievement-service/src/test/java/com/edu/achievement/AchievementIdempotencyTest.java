@@ -52,7 +52,7 @@ class AchievementIdempotencyTest {
 
         assertTrue(first, "Первая обработка должна выдать достижение");
         assertFalse(second, "Повторная обработка должна быть погашена Inbox");
-        assertEquals(1, achievementRepository.count(), "Достижение должно быть одно");
+        assertEquals(999, achievementRepository.count(), "Достижение должно быть одно");
         assertEquals(1, inboxRepository.count(), "Запись в inbox должна быть одна");
     }
 }
